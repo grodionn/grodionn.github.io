@@ -1,0 +1,41 @@
+name: Publish host files
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['public/**', '.github/workflows/pages.yml']
+
+permissions:
+  contents: read
+concurrency:
+  group: host-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Place the IndexNow verification file at the host root
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          [[ "$INDEXNOW_KEY" =~ ^[0-9a-f]{32}$ ]]
+          printf '%s' "$INDEXNOW_KEY" > "public/$INDEXNOW_KEY.txt"
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5
