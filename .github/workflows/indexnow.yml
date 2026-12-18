@@ -1,0 +1,26 @@
+name: Notify Yandex of changed Roadworks pages
+on:
+  workflow_dispatch:
+    inputs:
+      pages:
+        description: "Changed URLs relative to the wiki, separated by spaces. Use / for English home, or initial-launch once for a new site."
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: roadworks-indexnow
+  cancel-in-progress: false
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Verify the live key and notify Yandex
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+          CHANGED_PAGES: ${{ inputs.pages }}
+        run: python3 indexnow.py
